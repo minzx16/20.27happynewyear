@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 정미년 신년 이벤트 · 딱! 20.27초를 멈춰라</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 둥글고 또렷한 폰트 조합: Fredoka (숫자), Jua (포인트 타이틀), Noto Sans KR (본문) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'cute': ['"Jua"', '"Noto Sans KR"', 'sans-serif'],
+                        'num': ['"Fredoka"', '"Noto Sans KR"', 'sans-serif'],
+                        'sans': ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        'ink': '#3B2824',
+                        'ink-soft': '#7D635C',
+                        'coral': '#F25C78',
+                        'coral-deep': '#DE4260',
+                        'gold': '#F2B84B',
+                        'gold-deep': '#D8972A',
+                        'peach': '#FFE2D6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 스크롤 없는 16:9 와이드 풀스크린 레이아웃 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            color: #3B2824;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(135deg, #FFFBF3 0%, #FFEFE8 48%, #FFE2EA 100%);
+        }
+
+        /* 배경 보케 & 반짝이는 별빛 캔버스 (맨 아래 레이어) */
+        #bg-fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 성공 시 폭죽 & 컨페티 캔버스 (상단 레이어) */
+        #celebrate-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 45;
+        }
+
+        /* 골드-코랄 그라데이션 텍스트 */
+        .text-festive-gradient {
+            background: linear-gradient(90deg, #E84B68 0%, #F28B50 52%, #DDA02D 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* 글래스모피즘 + 얇고 우아한 골드/코랄 그라데이션 테두리 카드 */
+        .festive-glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 2px solid transparent;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.88), rgba(255, 252, 248, 0.82)),
+                linear-gradient(135deg, rgba(242, 184, 75, 0.78) 0%, rgba(255, 196, 208, 0.85) 50%, rgba(242, 92, 120, 0.72) 100%);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            box-shadow:
+                0 18px 46px rgba(222, 66, 96, 0.10),
+                0 0 28px rgba(242, 184, 75, 0.14),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* 고정폭 디지털 숫자 & 측정 중 네온 글로우 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .timer-glow-run {
+            text-shadow:
+                0 0 18px rgba(242, 92, 120, 0.28),
+                0 0 38px rgba(242, 184, 75, 0.26);
+        }
+        .timer-glow-win {
+            text-shadow:
+                0 0 20px rgba(242, 92, 120, 0.45),
+                0 0 42px rgba(242, 184, 75, 0.45);
+        }
+
+        /* 회전하는 금빛 후광(halo/sunburst) */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .sunburst-spin {
+            animation: spin-slow 24s linear infinite;
+            transform-origin: center center;
+        }
+
+        /* 양 마스코트 상태별 애니메이션 */
+        @keyframes sheep-idle-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-9px); }
+        }
+        @keyframes sheep-run-bounce {
+            0%, 100% { transform: translateY(0px) scale(1, 1); }
+            50% { transform: translateY(-12px) scale(0.97, 1.035); }
+        }
+        @keyframes sheep-win-joy {
+            0%, 100% { transform: translateY(0px) scale(1, 1) rotate(0deg); }
+            25% { transform: translateY(-18px) scale(1.03, 0.97) rotate(-4deg); }
+            50% { transform: translateY(-24px) scale(0.98, 1.05) rotate(0deg); }
+            75% { transform: translateY(-14px) scale(1.03, 0.97) rotate(4deg); }
+        }
+        @keyframes sheep-fail-wobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-4deg); }
+            75% { transform: rotate(4deg); }
+        }
+        .sheep-idle { animation: sheep-idle-float 3.4s ease-in-out infinite; transform-origin: center bottom; }
+        .sheep-run { animation: sheep-run-bounce 0.48s ease-in-out infinite; transform-origin: center bottom; }
+        .sheep-win { animation: sheep-win-joy 0.72s ease-in-out infinite; transform-origin: center bottom; }
+        .sheep-fail { animation: sheep-fail-wobble 1.1s ease-in-out infinite; transform-origin: center bottom; }
+
+        /* 대기 중 양 눈 깜빡임 */
+        @keyframes blink-eyes {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.12); }
+        }
+        .eye-blink {
+            animation: blink-eyes 4.2s ease-in-out infinite;
+            transform-origin: center 112px;
+        }
+
+        /* 반짝이는 별(십자 스파클) */
+        @keyframes sparkle-pulse {
+            0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.45; }
+            50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
+        }
+        .sparkle-twinkle {
+            animation: sparkle-pulse 2.4s ease-in-out infinite;
+            transform-origin: center center;
+        }
+
+        /* 말랑하고 입체감 있는 메인 버튼 + 호버 시머 효과 */
+        .btn-main-festive {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #F45B78 0%, #F48758 55%, #F2B84B 100%);
+            box-shadow:
+                0 7px 0 #C7405D,
+                0 14px 28px rgba(242, 92, 120, 0.30),
+                inset 0 2px 1px rgba(255, 255, 255, 0.55);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.2s ease;
+        }
+        .btn-main-festive::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -110%;
+            width: 65%;
+            height: 100%;
+            background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+            transform: skewX(-18deg);
+            transition: left 0.55s ease;
+        }
+        .btn-main-festive:hover::before {
+            left: 145%;
+        }
+        .btn-main-festive:hover {
+            filter: brightness(1.04);
+        }
+        .btn-main-festive:active {
+            transform: translateY(5px);
+            box-shadow:
+                0 2px 0 #C7405D,
+                0 5px 14px rgba(242, 92, 120, 0.25),
+                inset 0 2px 1px rgba(255, 255, 255, 0.45);
+        }
+
+        /* 측정 중 '멈춤' 버튼 스타일 */
+        .btn-main-stop {
+            background: linear-gradient(135deg, #4B3330 0%, #6A443E 60%, #8C584C 100%);
+            box-shadow:
+                0 7px 0 #2B1B19,
+                0 14px 26px rgba(59, 40, 36, 0.28),
+                inset 0 2px 1px rgba(255, 255, 255, 0.28);
+        }
+        .btn-main-stop:active {
+            box-shadow:
+                0 2px 0 #2B1B19,
+                0 5px 12px rgba(59, 40, 36, 0.22),
+                inset 0 2px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        /* 보조 리셋 버튼 */
+        .btn-sub-clean {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1.5px solid #F0D6CE;
+            box-shadow: 0 5px 0 #EBD0C6, 0 8px 18px rgba(125, 99, 92, 0.08);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+        }
+        .btn-sub-clean:hover {
+            background: #FFF9F5;
+        }
+        .btn-sub-clean:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #EBD0C6, 0 3px 8px rgba(125, 99, 92, 0.06);
+        }
+
+        /* 진행 바 막대 시머 */
+        .progress-fill {
+            background: linear-gradient(90deg, #F8A5B5 0%, #F25C78 52%, #F2B84B 100%);
+            box-shadow: 0 0 12px rgba(242, 92, 120, 0.35);
+            transition: width 0.04s linear;
+        }
+
+        /* 당첨 오버레이 팝업 */
+        @keyframes banner-pop {
+            0% { opacity: 0; transform: scale(0.84) translateY(18px); }
+            70% { opacity: 1; transform: scale(1.03) translateY(-4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .banner-pop {
+            animation: banner-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col justify-between">
+
+    <!-- 배경 보케 & 반짝이 캔버스 -->
+    <canvas id="bg-fx-canvas"></canvas>
+
+    <!-- 성공 시 폭죽 & 컨페티 캔버스 -->
+    <canvas id="celebrate-canvas"></canvas>
+
+    <!-- 우측 상단 음소거 토글 버튼 -->
+    <button id="sound-toggle"
+            type="button"
+            aria-label="효과음 켜기 또는 끄기"
+            title="효과음 ON / OFF"
+            class="fixed top-5 right-6 z-30 w-11 h-11 rounded-full bg-white/85 backdrop-blur-md border border-amber-200/80 text-ink-soft hover:text-coral hover:border-coral/50 flex items-center justify-center shadow-sm transition cursor-pointer">
+        <!-- ON -->
+        <svg id="icon-sound-on" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <!-- OFF -->
+        <svg id="icon-sound-off" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+    </button>
+
+    <!-- 상단 헤더: 신년 미니 뱃지 & 메인 타이틀 -->
+    <header class="relative z-10 w-full pt-5 pb-1 px-6 flex flex-col items-center justify-center text-center shrink-0">
+        <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur-md border border-amber-200/80 px-4 py-1 rounded-full shadow-sm mb-1.5">
+            <span class="text-gold text-xs sparkle-twinkle">✦</span>
+            <span class="text-[11px] sm:text-xs font-bold tracking-[0.14em] text-coral uppercase">
+                2027 HAPPY NEW YEAR · 붉은 양의 해
+            </span>
+            <span class="text-gold text-xs sparkle-twinkle" style="animation-delay: 1s;">✦</span>
+        </div>
+        <h1 class="font-cute text-3xl sm:text-4xl lg:text-[2.6rem] leading-tight tracking-tight flex items-center gap-2">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-gold sparkle-twinkle shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4L12 1z"/>
+            </svg>
+            <span class="text-festive-gradient">딱! 20.27초를 멈춰라</span>
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 text-coral sparkle-twinkle shrink-0" style="animation-delay: 0.7s;" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4L12 1z"/>
+            </svg>
+        </h1>
+    </header>
+
+    <!-- 메인 2단 와이드 레이아웃 (16:9 최적화) -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-5 grid grid-cols-1 md:grid-cols-12 items-center gap-6 lg:gap-10 min-h-0">
+
+        <!-- 왼쪽 컬럼 (5칸): 회전하는 금빛 후광 + 귀여운 2027 붉은 리본 & 금빛 왕관 양 마스코트 -->
+        <section class="md:col-span-5 flex flex-col items-center justify-center text-center relative">
+            <div class="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-[21rem] lg:h-[21rem] flex items-center justify-center">
+
+                <!-- 배경 회전 금빛 후광(halo/sunburst) -->
+                <svg viewBox="0 0 300 300" class="absolute inset-0 w-full h-full sunburst-spin opacity-80 pointer-events-none">
+                    <defs>
+                        <radialGradient id="haloGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#FFE8A3" stop-opacity="0.72"/>
+                            <stop offset="55%" stop-color="#FFD4DC" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="#FFF5EE" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="150" cy="150" r="118" fill="url(#haloGlow)"/>
+                    <g fill="#F7C96B" opacity="0.28">
+                        <polygon points="150,14 162,92 138,92"/>
+                        <polygon points="150,286 162,208 138,208"/>
+                        <polygon points="14,150 92,138 92,162"/>
+                        <polygon points="286,150 208,138 208,162"/>
+                        <polygon points="54,54 114,98 98,114"/>
+                        <polygon points="246,246 186,202 202,186"/>
+                        <polygon points="246,54 202,114 186,98"/>
+                        <polygon points="54,246 98,186 114,202"/>
+                    </g>
+                    <!-- 얇은 금빛 점선 링 -->
+                    <circle cx="150" cy="150" r="126" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="6 10" opacity="0.6"/>
+                </svg>
+
+                <!-- 성공 시 양 주변에 반짝이는 금빛 별 장식 -->
+                <div id="win-stars" class="absolute inset-0 pointer-events-none hidden">
+                    <span class="absolute top-6 left-8 text-2xl text-gold sparkle-twinkle">✦</span>
+                    <span class="absolute top-10 right-6 text-3xl text-coral sparkle-twinkle" style="animation-delay:0.3s;">★</span>
+                    <span class="absolute bottom-14 left-4 text-2xl text-amber-400 sparkle-twinkle" style="animation-delay:0.6s;">★</span>
+                    <span class="absolute bottom-16 right-8 text-2xl text-gold sparkle-twinkle" style="animation-delay:0.9s;">✦</span>
+                </div>
+
+                <!-- 귀여운 복실이 양 캐릭터 SVG -->
+                <div id="sheep-wrapper" class="sheep-idle relative z-10 w-52 h-52 sm:w-60 sm:h-60 lg:w-72 lg:h-72">
+                    <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-[0_14px_20px_rgba(222,66,96,0.12)]">
+                        <!-- 바닥 그림자 -->
+                        <ellipse cx="120" cy="214" rx="58" ry="8.5" fill="#E8C7BE" opacity="0.65"/>
+
+                        <!-- 다리 & 발굽 -->
+                        <rect x="85" y="175" width="17" height="31" rx="8.5" fill="#705147"/>
+                        <rect x="138" y="175" width="17" height="31" rx="8.5" fill="#705147"/>
+                        <ellipse cx="93.5" cy="204" rx="9" ry="4.5" fill="#4B342E"/>
+                        <ellipse cx="146.5" cy="204" rx="9" ry="4.5" fill="#4B342E"/>
+
+                        <!-- 복실복실 구름 몸통 -->
+                        <path d="M58 144
+                                 C38 142, 36 112, 56 103
+                                 C54 78, 80 64, 102 74
+                                 C114 60, 140 60, 150 75
+                                 C172 68, 194 84, 188 107
+                                 C208 116, 202 146, 182 150
+                                 C184 173, 162 188, 140 183
+                                 C128 194, 110 194, 98 183
+                                 C74 188, 54 170, 58 144 Z"
+                              fill="#FFFFFF" stroke="#F0D4CA" stroke-width="3.5" stroke-linejoin="round"/>
+                        <!-- 몸통 안쪽 은은한 하이라이트 -->
+                        <path d="M74 166 C66 156, 70 138, 82 136" fill="none" stroke="#FFF2EC" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M168 164 C176 154, 174 136, 162 134" fill="none" stroke="#FFF2EC" stroke-width="6" stroke-linecap="round"/>
+
+                        <!-- 붉은 리본 (정미년 포인트) -->
+                        <g>
+                            <path d="M95 161 C82 153, 76 168, 94 167 Z" fill="#F25C78"/>
+                            <path d="M145 161 C158 153, 164 168, 146 167 Z" fill="#F25C78"/>
+                            <path d="M92 155 Q120 170 148 155" fill="none" stroke="#F25C78" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M120 162 L106 184 L115 182 L120 170 L125 182 L134 184 Z" fill="#E64866"/>
+                            <!-- 리본 가운데 금빛 방울 -->
+                            <circle cx="120" cy="162" r="7" fill="#F2B84B" stroke="#FFF6D6" stroke-width="2"/>
+                            <circle cx="118" cy="160" r="2" fill="#FFF8E1"/>
+                        </g>
+
+                        <!-- 양 귀 -->
+                        <ellipse cx="64" cy="109" rx="19" ry="11" transform="rotate(-18 64 109)" fill="#FCECE6" stroke="#EACDC3" stroke-width="2.5"/>
+                        <ellipse cx="64" cy="109" rx="11" ry="5.5" transform="rotate(-18 64 109)" fill="#F9BAC5" opacity="0.65"/>
+                        <ellipse cx="176" cy="109" rx="19" ry="11" transform="rotate(18 176 109)" fill="#FCECE6" stroke="#EACDC3" stroke-width="2.5"/>
+                        <ellipse cx="176" cy="109" rx="11" ry="5.5" transform="rotate(18 176 109)" fill="#F9BAC5" opacity="0.65"/>
+
+                        <!-- 얼굴 -->
+                        <ellipse cx="120" cy="113" rx="45" ry="39" fill="#FFF2EC" stroke="#EACDC3" stroke-width="2.5"/>
+
+                        <!-- 몽글몽글 앞머리 -->
+                        <path d="M84 89 C82 70, 104 65, 113 75 C122 63, 144 65, 148 79 C158 78, 162 88, 154 93 C139 83, 101 83, 84 89 Z"
+                              fill="#FFFFFF" stroke="#F0D4CA" stroke-width="2.5" stroke-linejoin="round"/>
+
+                        <!-- 작은 금빛 신년 왕관 -->
+                        <g transform="translate(120, 62) rotate(-6)">
+                            <path d="M-21 10 L-16 -10 L-6 1 L0 -15 L6 1 L16 -10 L21 10 Z"
+                                  fill="#F6C453" stroke="#D99623" stroke-width="2.2" stroke-linejoin="round"/>
+                            <circle cx="-16" cy="-11" r="3" fill="#FFF3C4" stroke="#D99623" stroke-width="1.5"/>
+                            <circle cx="0" cy="-16" r="3.5" fill="#FF7C94" stroke="#D99623" stroke-width="1.5"/>
+                            <circle cx="16" cy="-11" r="3" fill="#FFF3C4" stroke="#D99623" stroke-width="1.5"/>
+                            <rect x="-20" y="7" width="40" height="5" rx="2.5" fill="#E39E24"/>
+                        </g>
+
+                        <!-- 발그레한 볼터치 -->
+                        <ellipse cx="87" cy="123" rx="8.5" ry="5" fill="#F9A8B8" opacity="0.72"/>
+                        <ellipse cx="153" cy="123" rx="8.5" ry="5" fill="#F9A8B8" opacity="0.72"/>
+
+                        <!-- === 상태별 표정: IDLE (대기 - 눈 깜빡임 + 미소) === -->
+                        <g id="face-idle">
+                            <g class="eye-blink">
+                                <circle cx="101" cy="111" r="5.5" fill="#46312C"/>
+                                <circle cx="99.5" cy="109" r="2" fill="#FFFFFF"/>
+                                <circle cx="139" cy="111" r="5.5" fill="#46312C"/>
+                                <circle cx="137.5" cy="109" r="2" fill="#FFFFFF"/>
+                            </g>
+                            <path d="M112 122 Q120 129 128 122" fill="none" stroke="#6E5148" stroke-width="2.8" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- === 상태별 표정: RUN (측정 중 - 반짝반짝 커진 눈) === -->
+                        <g id="face-run" class="hidden">
+                            <circle cx="101" cy="110" r="6.8" fill="#46312C"/>
+                            <circle cx="99" cy="107.5" r="2.6" fill="#FFFFFF"/>
+                            <circle cx="103.5" cy="112" r="1.2" fill="#FFE8A3"/>
+                            <circle cx="139" cy="110" r="6.8" fill="#46312C"/>
+                            <circle cx="137" cy="107.5" r="2.6" fill="#FFFFFF"/>
+                            <circle cx="141.5" cy="112" r="1.2" fill="#FFE8A3"/>
+                            <ellipse cx="120" cy="125" rx="4.5" ry="5" fill="#F25C78" stroke="#6E5148" stroke-width="2"/>
+                        </g>
+
+                        <!-- === 상태별 표정: WIN (성공 - 하트/별 눈 + 환한 웃음) === -->
+                        <g id="face-win" class="hidden">
+                            <!-- 왼쪽 하트 눈 -->
+                            <path d="M101 118 C94 113, 91 107, 96 105 C99 104, 101 107, 101 107 C101 107, 103 104, 106 105 C111 107, 108 113, 101 118 Z"
+                                  fill="#F25C78"/>
+                            <!-- 오른쪽 하트 눈 -->
+                            <path d="M139 118 C132 113, 129 107, 134 105 C137 104, 139 107, 139 107 C139 107, 141 104, 144 105 C149 107, 146 113, 139 118 Z"
+                                  fill="#F25C78"/>
+                            <path d="M108 122 Q120 138 132 122 Z" fill="#F25C78" stroke="#6E5148" stroke-width="2" stroke-linejoin="round"/>
+                        </g>
+
+                        <!-- === 상태별 표정: FAIL (아쉬움 - 귀여운 땀방울 + 응원 표정) === -->
+                        <g id="face-fail" class="hidden">
+                            <!-- 땀방울 -->
+                            <path d="M158 92 C164 100, 164 106, 158 107 C152 106, 152 100, 158 92 Z"
+                                  fill="#8ED4F7" stroke="#5BB5E5" stroke-width="1.5"/>
+                            <!-- > < 귀여운 눈 -->
+                            <path d="M95 107 L105 111 L95 115" fill="none" stroke="#46312C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M145 107 L135 111 L145 115" fill="none" stroke="#46312C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M111 126 Q115.5 121 120 126 Q124.5 131 129 126" fill="none" stroke="#6E5148" stroke-width="2.6" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 상태 말풍선 메시지 -->
+            <div class="mt-2 px-5 py-2.5 rounded-2xl bg-white/75 backdrop-blur-md border border-white/90 shadow-sm max-w-xs w-full">
+                <p id="sheep-message" class="font-cute text-xl lg:text-2xl text-ink leading-snug">
+                    딱 20.27초에 멈춰주세요!
+                </p>
+                <p id="sheep-submessage" class="text-xs sm:text-sm text-ink-soft mt-0.5 min-h-[1.2rem]">
+                    성공하면 새해 선물을 드려요 🎁
+                </p>
+            </div>
+        </section>
+
+        <!-- 오른쪽 컬럼 (7칸): 화려한 글래스모피즘 스톱워치 카드 & 컨트롤 -->
+        <section class="md:col-span-7 flex flex-col items-center justify-center w-full">
+
+            <!-- 메인 글래스모피즘 카드 -->
+            <div class="festive-glass-card w-full max-w-xl rounded-[2.2rem] px-7 sm:px-10 py-7 sm:py-8 flex flex-col items-center">
+
+                <!-- 상단: 오차 허용 범위 토글 (현장 진행자용) -->
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <span class="text-xs font-bold tracking-wider text-ink-soft uppercase flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-gold"></span>
+                        성공 기준
+                    </span>
+                    <div id="tolerance-group" class="inline-flex items-center p-1 rounded-full bg-rose-50/90 border border-rose-200/70">
+                        <button type="button" data-tol="0"
+                                class="tol-btn px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-coral text-white shadow-sm">
+                            딱 20.27초
+                        </button>
+                        <button type="button" data-tol="0.05"
+                                class="tol-btn px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer text-ink-soft hover:text-coral">
+                            ±0.05초
+                        </button>
+                        <button type="button" data-tol="0.10"
+                                class="tol-btn px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer text-ink-soft hover:text-coral">
+                            ±0.10초
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 중앙: 초대형 고정폭 타이머 숫자 -->
+                <div class="w-full py-3 text-center">
+                    <div id="timer-display"
+                         class="tabular-nums font-num font-bold text-[5rem] sm:text-[6.2rem] lg:text-[7.2rem] leading-none text-ink tracking-tight transition-colors duration-200">
+                        00.00
+                    </div>
+                </div>
+
+                <!-- 피드백 배너 (실패/아차상/성공 시 결과 표시) -->
+                <div id="feedback-pill"
+                     class="min-h-[2rem] mb-4 px-4 py-1 rounded-full text-sm font-medium text-ink-soft bg-transparent transition-all flex items-center justify-center text-center">
+                    목표 시간 <span class="font-bold text-coral mx-1">20.27초</span>에 맞춰 멈춰보세요
+                </div>
+
+                <!-- 진행 바 (0초 ~ 25초, 20.27초 지점 금빛 별 마커) -->
+                <div class="w-full mb-7 pt-5 relative">
+                    <!-- 20.27초 지점 마커 (20.27 / 25 * 100 = 81.08%) -->
+                    <div class="absolute top-0 flex flex-col items-center pointer-events-none"
+                         style="left: 81.08%; transform: translateX(-50%);">
+                        <div class="flex items-center gap-0.5 bg-amber-100 border border-gold/80 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+                            <span class="text-gold-deep">★</span> 20.27s
+                        </div>
+                        <div class="w-[2px] h-5 bg-gold-deep/70"></div>
+                    </div>
+
+                    <!-- 트랙 -->
+                    <div class="w-full h-4 bg-rose-100/80 rounded-full overflow-hidden border border-white shadow-inner p-[2px]">
+                        <div id="progress-bar" class="progress-fill h-full rounded-full" style="width: 0%;"></div>
+                    </div>
+
+                    <!-- 하단 눈금 -->
+                    <div class="flex justify-between text-[11px] font-num font-medium text-ink-soft/80 mt-1.5 px-0.5">
+                        <span>0s</span>
+                        <span>5s</span>
+                        <span>10s</span>
+                        <span>15s</span>
+                        <span>20s</span>
+                        <span>25s</span>
+                    </div>
+                </div>
+
+                <!-- 버튼 영역: 말랑한 골드/코랄 메인 버튼 + 리셋 보조 버튼 -->
+                <div class="flex items-center justify-center gap-3.5 w-full">
+                    <button id="btn-toggle"
+                            type="button"
+                            class="btn-main-festive flex-1 text-white font-cute text-2xl sm:text-[1.65rem] py-4 rounded-2xl cursor-pointer tracking-wide">
+                        시작하기
+                    </button>
+                    <button id="btn-reset"
+                            type="button"
+                            class="btn-sub-clean text-ink font-cute text-xl px-6 sm:px-7 py-4 rounded-2xl cursor-pointer shrink-0">
+                        다시하기
+                    </button>
+                </div>
+
+                <!-- 하단 단축키 안내 배지 -->
+                <div class="mt-6 flex items-center justify-center gap-3 text-xs sm:text-sm text-ink-soft">
+                    <span class="inline-flex items-center gap-1.5">
+                        <kbd class="px-2 py-0.5 rounded-md bg-white border border-rose-200/90 text-ink font-num text-xs font-semibold shadow-sm">Space</kbd>
+                        시작/멈춤
+                    </span>
+                    <span class="text-rose-200">·</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <kbd class="px-2 py-0.5 rounded-md bg-white border border-rose-200/90 text-ink font-num text-xs font-semibold shadow-sm">R</kbd>
+                        초기화
+                    </span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 20.27초 대성공 축하 오버레이 배너 -->
+    <div id="win-modal" class="fixed inset-0 bg-ink/25 backdrop-blur-[3px] z-40 hidden items-center justify-center p-4">
+        <div class="banner-pop festive-glass-card rounded-[2.2rem] p-8 sm:p-10 max-w-md w-full text-center shadow-[0_24px_70px_rgba(222,66,96,0.28)]">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tracking-wider mb-3">
+                <span>✦</span> 2027 정미년 대운 당첨 <span>✦</span>
+            </div>
+            <div class="text-6xl mb-2">🎉</div>
+            <h2 class="font-cute text-3xl sm:text-4xl text-festive-gradient mb-2">
+                대성공! <span id="win-time-text">20.27</span>초
+            </h2>
+            <p class="font-cute text-xl text-coral mb-3">선물 당첨을 축하합니다!</p>
+            <p class="text-sm sm:text-base text-ink-soft mb-7 leading-relaxed">
+                진행자에게 이 화면을 보여주시고<br>
+                푸짐한 2027 신년 선물을 받아가세요!
+            </p>
+            <button id="btn-close-modal"
+                    type="button"
+                    class="btn-main-festive w-full text-white font-cute text-xl py-3.5 rounded-2xl cursor-pointer">
+                확인 &amp; 다음 도전자
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+         * 1. Web Audio API 효과음 (외부 파일 없음)
+         * ========================================================= */
+        class FestiveAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            ensure() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+            // 시작: 경쾌한 '딩-동'
+            playStart() {
+                if (!this.enabled) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const t = now + i * 0.08;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.24);
+                });
+            }
+            // 멈춤: 깔끔한 '틱'
+            playTick() {
+                if (!this.enabled) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(780, now);
+                osc.frequency.exponentialRampToValueAtTime(420, now + 0.05);
+                gain.gain.setValueAtTime(0.13, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+            // 20.27초 대성공: 화려한 신년 팡파레
+            playFanfare() {
+                if (!this.enabled) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0.00, d: 0.14 },
+                    { f: 659.25, t: 0.10, d: 0.14 },
+                    { f: 783.99, t: 0.20, d: 0.14 },
+                    { f: 1046.50, t: 0.32, d: 0.55 },
+                    { f: 783.99, t: 0.44, d: 0.22 },
+                    { f: 1046.50, t: 0.62, d: 0.75 },
+                ];
+                melody.forEach((n) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + n.t;
+                    osc.frequency.setValueAtTime(n.f, start);
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.linearRampToValueAtTime(0.16, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + n.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + n.d + 0.04);
+                });
+            }
+            // 아차상 / 아쉬움 효과음
+            playMiss() {
+                if (!this.enabled) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [392.00, 329.63].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const t = now + i * 0.13;
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(0.12, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.26);
+                });
+            }
+        }
+        const sfx = new FestiveAudio();
+
+        /* =========================================================
+         * 2. 배경 보케 & 반짝이는 별빛(Twinkling Sparkles) 캔버스
+         * ========================================================= */
+        const bgCanvas = document.getElementById('bg-fx-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let bw = 0, bh = 0;
+        let bokehs = [];
+        let sparkles = [];
+
+        function initBackgroundFX() {
+            bw = bgCanvas.width = window.innerWidth;
+            bh = bgCanvas.height = window.innerHeight;
+            bokehs = [];
+            sparkles = [];
+
+            const bokehColors = [
+                'rgba(255, 214, 130, 0.28)',
+                'rgba(255, 182, 198, 0.26)',
+                'rgba(255, 232, 195, 0.34)',
+                'rgba(255, 200, 214, 0.22)'
+            ];
+            for (let i = 0; i < 18; i++) {
+                bokehs.push({
+                    x: Math.random() * bw,
+                    y: Math.random() * bh,
+                    r: Math.random() * 48 + 20,
+                    vx: (Math.random() - 0.5) * 0.28,
+                    vy: -Math.random() * 0.22 - 0.08,
+                    color: bokehColors[Math.floor(Math.random() * bokehColors.length)]
+                });
+            }
+
+            for (let i = 0; i < 24; i++) {
+                sparkles.push({
+                    x: Math.random() * bw,
+                    y: Math.random() * bh,
+                    size: Math.random() * 7 + 4,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: Math.random() * 0.03 + 0.015,
+                    color: i % 2 === 0 ? '#F4BD4F' : '#F4829A'
+                });
+            }
+        }
+
+        function drawCrossSparkle(ctx, x, y, size, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.quadraticCurveTo(size * 0.18, -size * 0.18, size, 0);
+            ctx.quadraticCurveTo(size * 0.18, size * 0.18, 0, size);
+            ctx.quadraticCurveTo(-size * 0.18, size * 0.18, -size, 0);
+            ctx.quadraticCurveTo(-size * 0.18, -size * 0.18, 0, -size);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animateBackgroundFX() {
+            bgCtx.clearRect(0, 0, bw, bh);
+
+            for (const b of bokehs) {
+                b.x += b.vx;
+                b.y += b.vy;
+                if (b.y + b.r < 0) { b.y = bh + b.r; b.x = Math.random() * bw; }
+                if (b.x + b.r < 0) b.x = bw + b.r;
+                if (b.x - b.r > bw) b.x = -b.r;
+
+                const grad = bgCtx.createRadialGradient(b.x, b.y, b.r * 0.1, b.x, b.y, b.r);
+                grad.addColorStop(0, b.color);
+                grad.addColorStop(1, 'rgba(255,255,255,0)');
+                bgCtx.fillStyle = grad;
+                bgCtx.beginPath();
+                bgCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                bgCtx.fill();
+            }
+
+            for (const s of sparkles) {
+                s.phase += s.speed;
+                const alpha = 0.25 + (Math.sin(s.phase) + 1) * 0.35;
+                const scale = 0.65 + (Math.sin(s.phase) + 1) * 0.25;
+                drawCrossSparkle(bgCtx, s.x, s.y, s.size * scale, s.color, alpha);
+            }
+
+            requestAnimationFrame(animateBackgroundFX);
+        }
+
+        /* =========================================================
+         * 3. 성공 폭죽(Fireworks) & 꽃가루(Confetti) 캔버스
+         * ========================================================= */
+        const fxCanvas = document.getElementById('celebrate-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let fw = 0, fh = 0;
+        let confetti = [];
+        let fireworkParticles = [];
+
+        function resizeFXCanvas() {
+            fw = fxCanvas.width = window.innerWidth;
+            fh = fxCanvas.height = window.innerHeight;
+        }
+
+        function spawnFireworkBurst(cx, cy) {
+            const colors = ['#F25C78', '#F2B84B', '#FFE082', '#FF8BA7', '#FFFFFF'];
+            const count = 42;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+                const speed = Math.random() * 6 + 2.5;
+                fireworkParticles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: Math.random() * 3.2 + 1.8,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1,
+                    decay: Math.random() * 0.015 + 0.012
+                });
+            }
+        }
+
+        function launchCelebration() {
+            // 폭죽 3연발
+            spawnFireworkBurst(fw * 0.28, fh * 0.32);
+            setTimeout(() => spawnFireworkBurst(fw * 0.72, fh * 0.30), 220);
+            setTimeout(() => spawnFireworkBurst(fw * 0.50, fh * 0.24), 450);
+
+            // 골드·레드·파스텔 꽃가루
+            const palette = ['#F25C78', '#F2B84B', '#FF99AC', '#FFE3A3', '#FFFFFF', '#F7797D'];
+            for (let i = 0; i < 130; i++) {
+                confetti.push({
+                    x: fw * 0.5 + (Math.random() - 0.5) * fw * 0.45,
+                    y: fh * 0.25 + (Math.random() - 0.5) * 120,
+                    vx: (Math.random() - 0.5) * 13,
+                    vy: -Math.random() * 11 - 4,
+                    w: Math.random() * 9 + 5,
+                    h: Math.random() * 5 + 4,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    rot: Math.random() * 360,
+                    rotV: (Math.random() - 0.5) * 12,
+                    alpha: 1
+                });
+            }
+        }
+
+        function animateCelebration() {
+            fxCtx.clearRect(0, 0, fw, fh);
+
+            for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+                const p = fireworkParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.06;
+                p.vx *= 0.985;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    fireworkParticles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.fillStyle = p.color;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.restore();
+            }
+
+            for (let i = confetti.length - 1; i >= 0; i--) {
+                const c = confetti[i];
+                c.x += c.vx;
+                c.y += c.vy;
+                c.vy += 0.24;
+                c.vx *= 0.99;
+                c.rot += c.rotV;
+                c.alpha -= 0.0065;
+                if (c.alpha <= 0 || c.y > fh + 30) {
+                    confetti.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.translate(c.x, c.y);
+                fxCtx.rotate((c.rot * Math.PI) / 180);
+                fxCtx.globalAlpha = c.alpha;
+                fxCtx.fillStyle = c.color;
+                fxCtx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+                fxCtx.restore();
+            }
+
+            requestAnimationFrame(animateCelebration);
+        }
+
+        window.addEventListener('resize', () => {
+            initBackgroundFX();
+            resizeFXCanvas();
+        });
+
+        window.onload = function () {
+            initBackgroundFX();
+            resizeFXCanvas();
+            animateBackgroundFX();
+            animateCelebration();
+        };
+
+        /* =========================================================
+         * 4. 스톱워치 핵심 로직 & 상태 제어
+         * ========================================================= */
+        const TARGET = 20.27;
+        const MAX_BAR_SEC = 25.0;
+        let tolerance = 0; // 기본값: 딱 20.27초
+
+        const timerDisplay = document.getElementById('timer-display');
+        const progressBar = document.getElementById('progress-bar');
+        const feedbackPill = document.getElementById('feedback-pill');
+        const btnToggle = document.getElementById('btn-toggle');
+        const btnReset = document.getElementById('btn-reset');
+        const soundToggle = document.getElementById('sound-toggle');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const winModal = document.getElementById('win-modal');
+        const winTimeText = document.getElementById('win-time-text');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const tolButtons = document.querySelectorAll('.tol-btn');
+
+        const sheepWrapper = document.getElementById('sheep-wrapper');
+        const winStars = document.getElementById('win-stars');
+        const sheepMessage = document.getElementById('sheep-message');
+        const sheepSubmessage = document.getElementById('sheep-submessage');
+        const faces = {
+            idle: document.getElementById('face-idle'),
+            run: document.getElementById('face-run'),
+            win: document.getElementById('face-win'),
+            fail: document.getElementById('face-fail')
+        };
+
+        let isRunning = false;
+        let startTime = 0;
+        let elapsed = 0;
+        let rafId = null;
+
+        function formatTime(sec) {
+            return sec.toFixed(2).padStart(5, '0');
+        }
+
+        function setSheepState(state, mainText, subText) {
+            sheepWrapper.classList.remove('sheep-idle', 'sheep-run', 'sheep-win', 'sheep-fail');
+            sheepWrapper.classList.add(`sheep-${state}`);
+            Object.keys(faces).forEach((key) => {
+                faces[key].classList.toggle('hidden', key !== state);
+            });
+            winStars.classList.toggle('hidden', state !== 'win');
+            sheepMessage.textContent = mainText;
+            sheepSubmessage.textContent = subText;
+        }
+
+        function setFeedback(html, variant = 'idle') {
+            feedbackPill.innerHTML = html;
+            feedbackPill.classList.remove(
+                'bg-transparent', 'text-ink-soft',
+                'bg-rose-100/90', 'text-coral-deep',
+                'bg-amber-100/90', 'text-amber-800',
+                'border', 'border-rose-200', 'border-amber-300/80'
+            );
+            if (variant === 'win') {
+                feedbackPill.classList.add('bg-rose-100/90', 'text-coral-deep', 'border', 'border-rose-200');
+            } else if (variant === 'fail') {
+                feedbackPill.classList.add('bg-amber-100/90', 'text-amber-800', 'border', 'border-amber-300/80');
+            } else {
+                feedbackPill.classList.add('bg-transparent', 'text-ink-soft');
+            }
+        }
+
+        function updateProgress(sec) {
+            const pct = Math.min(100, (sec / MAX_BAR_SEC) * 100);
+            progressBar.style.width = `${pct}%`;
+        }
+
+        function tick() {
+            if (!isRunning) return;
+            elapsed = (performance.now() - startTime) / 1000;
+            timerDisplay.textContent = formatTime(elapsed);
+            updateProgress(elapsed);
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function startTimer() {
+            isRunning = true;
+            startTime = performance.now();
+            elapsed = 0;
+
+            timerDisplay.classList.remove('text-coral', 'timer-glow-win', 'text-amber-600');
+            timerDisplay.classList.add('text-ink', 'timer-glow-run');
+
+            btnToggle.textContent = '멈춤!';
+            btnToggle.classList.add('btn-main-stop');
+
+            setFeedback('집중하세요! <span class="font-bold text-coral mx-1">20.27초</span>에서 멈춤!', 'idle');
+            setSheepState('run', '집중! 집중! 두근두근~', '지금이에요! 타이밍을 노려보세요');
+            sfx.playStart();
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            cancelAnimationFrame(rafId);
+
+            const result = Number(elapsed.toFixed(2));
+            timerDisplay.textContent = formatTime(result);
+            updateProgress(result);
+
+            timerDisplay.classList.remove('timer-glow-run');
+            btnToggle.textContent = '시작하기';
+            btnToggle.classList.remove('btn-main-stop');
+
+            const diff = Number((result - TARGET).toFixed(2));
+            const absDiff = Math.abs(diff);
+            const sign = diff > 0 ? '+' : '';
+
+            // 성공 판정 (오차 허용 범위 반영)
+            if (absDiff <= tolerance + 1e-9) {
+                timerDisplay.classList.remove('text-ink');
+                timerDisplay.classList.add('text-coral', 'timer-glow-win');
+                winTimeText.textContent = formatTime(result);
+                setFeedback(`🎉 대성공! <span class="font-bold mx-1">${formatTime(result)}초</span> 선물 당첨!`, 'win');
+                setSheepState('win', '와아! 대성공이에요!!', '2027 정미년 첫 행운의 주인공 ✨');
+                sfx.playFanfare();
+                launchCelebration();
+                winModal.classList.remove('hidden');
+                winModal.classList.add('flex');
+            } else {
+                sfx.playTick();
+                setTimeout(() => sfx.playMiss(), 60);
+                setFeedback(
+                    `${formatTime(result)}초! (목표와 ${sign}${diff.toFixed(2)}초 차이) 다시 도전해보세요!`,
+                    'fail'
+                );
+                if (absDiff <= 0.15) {
+                    timerDisplay.classList.remove('text-ink');
+                    timerDisplay.classList.add('text-amber-600');
+                    setSheepState('fail', `우와~ 정말 아까워요!`, `딱 ${absDiff.toFixed(2)}초 차이! 한 번 더 해봐요!`);
+                } else {
+                    setSheepState('fail', `조금만 더 맞춰볼까요?`, `다음엔 꼭 20.27초에 멈춰보세요!`);
+                }
+            }
+        }
+
+        function resetTimer() {
+            isRunning = false;
+            cancelAnimationFrame(rafId);
+            elapsed = 0;
+
+            timerDisplay.textContent = '00.00';
+            timerDisplay.classList.remove('text-coral', 'timer-glow-run', 'timer-glow-win', 'text-amber-600');
+            timerDisplay.classList.add('text-ink');
+            updateProgress(0);
+
+            btnToggle.textContent = '시작하기';
+            btnToggle.classList.remove('btn-main-stop');
+
+            const tolLabel = tolerance === 0 ? '딱 20.27초' : `20.27초 (±${tolerance.toFixed(2)}초)`;
+            setFeedback(`목표 시간 <span class="font-bold text-coral mx-1">${tolLabel}</span>에 맞춰 멈춰보세요`, 'idle');
+            setSheepState('idle', '딱 20.27초에 멈춰주세요!', '성공하면 새해 선물을 드려요 🎁');
+        }
+
+        // 오차 허용 범위 토글 이벤트
+        tolButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (isRunning) return;
+                tolerance = parseFloat(btn.dataset.tol);
+                tolButtons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('bg-coral', active);
+                    b.classList.toggle('text-white', active);
+                    b.classList.toggle('shadow-sm', active);
+                    b.classList.toggle('text-ink-soft', !active);
+                });
+                const tolLabel = tolerance === 0 ? '딱 20.27초' : `20.27초 (±${tolerance.toFixed(2)}초)`;
+                setFeedback(`목표 시간 <span class="font-bold text-coral mx-1">${tolLabel}</span>에 맞춰 멈춰보세요`, 'idle');
+            });
+        });
+
+        // 버튼 이벤트
+        btnToggle.addEventListener('click', () => {
+            if (isRunning) stopTimer();
+            else startTimer();
+        });
+        btnReset.addEventListener('click', resetTimer);
+        btnCloseModal.addEventListener('click', () => {
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            resetTimer();
+        });
+        soundToggle.addEventListener('click', () => {
+            const on = sfx.toggle();
+            iconSoundOn.classList.toggle('hidden', !on);
+            iconSoundOff.classList.toggle('hidden', on);
+        });
+
+        // 키보드 단축키 (Space: 시작/멈춤, R: 초기화, Esc: 모달 닫기)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!winModal.classList.contains('hidden')) {
+                    btnCloseModal.click();
+                    return;
+                }
+                if (isRunning) stopTimer();
+                else startTimer();
+            } else if (e.code === 'KeyR') {
+                if (winModal.classList.contains('hidden')) resetTimer();
+            } else if (e.code === 'Escape') {
+                if (!winModal.classList.contains('hidden')) btnCloseModal.click();
+            }
+        });
+    </script>
+</body>
+</html>
